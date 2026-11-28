@@ -68,6 +68,7 @@ interface Store {
   toggleTheme: () => void
   sidebarOpen: boolean
   setSidebarOpen: (open: boolean) => void
+  localToast: (message: string, kind?: string) => void
   login: (password: string) => Promise<void>
   logout: () => Promise<void>
   refreshRuns: () => Promise<void>
@@ -375,11 +376,19 @@ export const useStore = create<Store>((set, get) => {
     },
 
     async openSession(path) {
-      const info = await api.openSession(path ?? null)
-      set({ hostState: info, items: [], usage: null, tab: 'chat' })
-      const replay = await api.replay().catch(() => null)
-      if (replay) replay.entries.forEach(applyEntry)
-      get().refreshSessions().catch(() => {})
+      try {
+        const info = await api.openSession(path ?? null)
+        set({ hostState: info, items: [], usage: null, tab: 'chat' })
+        const replay = await api.replay().catch(() => null)
+        if (replay) replay.entries.forEach(applyEntry)
+        get().refreshSessions().catch(() => {})
+      } catch (e) {
+        const raw = e instanceof Error ? e.message : String(e)
+        const setupHint = /no model|no configured authentication|not ready/i.test(raw)
+        get().localToast(setupHint
+          ? '还没有配置可用的模型——在 ⚙ 模型与密钥 里选服务商并保存 API key，然后在容器里运行 misaka create 10032。'
+          : `打开对话失败：${raw}`, 'error')
+      }
     },
 
     async closeSession() {
@@ -404,6 +413,13 @@ export const useStore = create<Store>((set, get) => {
     },
 
     setSidebarOpen(open) { set({ sidebarOpen: open }) },
+
+    // Frontend-raised toast (backend toasts arrive over WS with the same shape).
+    localToast(message: string, kind: string = 'error') {
+      const id = ++toastId
+      set((s) => ({ toasts: [...s.toasts.slice(-4), { id, message, kind }] }))
+      window.setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 9000)
+    },
   }
 })
 
