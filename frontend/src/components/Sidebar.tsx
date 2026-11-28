@@ -21,6 +21,10 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
   const setSettingsOpen = useStore((s) => s.setSettingsOpen)
   const setSistersOpen = useStore((s) => s.setSistersOpen)
   const setHelpOpen = useStore((s) => s.setHelpOpen)
+  const theme = useStore((s) => s.theme)
+  const toggleTheme = useStore((s) => s.toggleTheme)
+  const sidebarOpen = useStore((s) => s.sidebarOpen)
+  const setSidebarOpen = useStore((s) => s.setSidebarOpen)
 
   const activeRuns = runs.filter((r) => !['done', 'stopped', 'failed'].includes(r.status))
   const pastRuns = runs.filter((r) => ['done', 'stopped', 'failed'].includes(r.status))
@@ -33,7 +37,11 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
   }
 
   return (
-    <aside className="sidebar">
+    <aside
+      className={`sidebar ${sidebarOpen ? 'open' : ''}`}
+      // on phones the rail is a drawer: any tap inside it closes it again
+      onClickCapture={() => { if (window.matchMedia('(max-width: 860px)').matches) setSidebarOpen(false) }}
+    >
       <div className="side-section">
         <div className="side-heading"><span>工作区</span></div>
         <div className="side-item active">
@@ -107,6 +115,10 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
       </div>
 
       <div className="side-section">
+        <div className="side-item" onClick={() => toggleTheme()}>
+          <Dot kind="hollow" />
+          <span className="label">{theme === 'light' ? '🌙 暗色模式' : '🌓 亮色模式'}</span>
+        </div>
         <div className="side-item" onClick={() => setSettingsOpen(true)}>
           <Dot kind="hollow" />
           <span className="label">⚙ 模型与密钥</span>

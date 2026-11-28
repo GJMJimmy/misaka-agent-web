@@ -20,6 +20,8 @@ export function App() {
   const toasts = useStore((s) => s.toasts)
   const connected = useStore((s) => s.connected)
   const runs = useStore((s) => s.runs)
+  const sidebarOpen = useStore((s) => s.sidebarOpen)
+  const setSidebarOpen = useStore((s) => s.setSidebarOpen)
 
   useEffect(() => {
     useStore.getState().init().catch(() => {})
@@ -37,8 +39,15 @@ export function App() {
 
   return (
     <div className="app">
+      {sidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
+      )}
       <Sidebar onPickRun={(id) => setTab(`run:${id}`)} />
       <div className="main">
+        <div className="mobile-bar">
+          <button className="burger" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="菜单">☰</button>
+          <span className="brand">MISAKA</span>
+        </div>
         <TabBar />
         {tab === 'chat' ? <ChatView /> : <RunTab runId={tab.slice(4)} runs={runs} />}
         <StatusBar />

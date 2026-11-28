@@ -64,7 +64,10 @@ interface Store {
   setSistersOpen: (open: boolean) => void
   helpOpen: boolean
   setHelpOpen: (open: boolean) => void
-  init: () => Promise<void>
+  theme: 'dark' | 'light'
+  toggleTheme: () => void
+  sidebarOpen: boolean
+  setSidebarOpen: (open: boolean) => void
   login: (password: string) => Promise<void>
   logout: () => Promise<void>
   refreshRuns: () => Promise<void>
@@ -76,9 +79,21 @@ interface Store {
   answerDialog: (dialogId: string, value: unknown) => void
   setTab: (tab: string) => void
   socket: Socket
+  init: () => Promise<void>
 }
 
 let toastId = 0
+
+// Theme: remembered choice, falling back to the system preference on first visit.
+function initialTheme(): 'dark' | 'light' {
+  const stored = localStorage.getItem('misaka-theme')
+  if (stored === 'light' || stored === 'dark') return stored
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+}
+
+function applyTheme(theme: 'dark' | 'light') {
+  document.documentElement.dataset.theme = theme
+}
 
 function textOf(content: any): string {
   if (!Array.isArray(content)) return typeof content === 'string' ? content : ''
@@ -309,10 +324,13 @@ export const useStore = create<Store>((set, get) => {
     settingsOpen: false,
     sistersOpen: false,
     helpOpen: false,
+    theme: initialTheme(),
+    sidebarOpen: false,
 
     socket,
 
     async init() {
+      applyTheme(get().theme)
       const me = await api.me().catch(() => ({ authenticated: false, authEnabled: true }))
       set({ authEnabled: me.authEnabled, authenticated: me.authenticated })
       socket.connect()
@@ -377,6 +395,15 @@ export const useStore = create<Store>((set, get) => {
     setSettingsOpen(open) { set({ settingsOpen: open }) },
     setSistersOpen(open) { set({ sistersOpen: open }) },
     setHelpOpen(open) { set({ helpOpen: open }) },
+
+    toggleTheme() {
+      const theme = get().theme === 'light' ? 'dark' : 'light'
+      localStorage.setItem('misaka-theme', theme)
+      applyTheme(theme)
+      set({ theme })
+    },
+
+    setSidebarOpen(open) { set({ sidebarOpen: open }) },
   }
 })
 
