@@ -1,0 +1,25 @@
+# local dev environments
+.venv/
+tools/
+frontend/node_modules/
+
+# upstream reference clone (deployment installs misaka from GitHub directly)
+upstream/
+
+# runtime data: research artifacts, sessions workspace, cookie signing key
+workspace/*
+!workspace/.gitkeep
+.misaka-web/
+
+# build output (deploy/Dockerfile rebuilds it)
+frontend/dist/
+
+# python / node caches
+__pycache__/
+*.pyc
+*.egg-info/
+
+# misc
+*.log
+cookies.txt
+.zcode/

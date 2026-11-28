@@ -1,0 +1,21 @@
+services:
+  misaka-web:
+    build: .
+    image: misaka-web:latest
+    container_name: misaka-web
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      # The panel password; required on anything reachable from the internet.
+      MISAKA_WEB_PASSWORD: ${MISAKA_WEB_PASSWORD:?set MISAKA_WEB_PASSWORD in .env}
+      # Project folder research runs and chat work in.
+      MISAKA_WEB_WORKSPACE: /workspace
+      # Keep misaka's home (credentials, sessions, board DB) on a volume.
+      MISAKA_HOME: /data/misaka-home
+    volumes:
+      - misaka-data:/data/misaka-home
+      - ./workspace:/workspace
+
+volumes:
+  misaka-data:
