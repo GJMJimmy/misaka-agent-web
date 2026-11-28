@@ -5,6 +5,9 @@ import { Dialogs } from './components/Dialogs'
 import { SettingsDialog } from './components/SettingsDialog'
 import { SistersDialog } from './components/SistersDialog'
 import { HelpDialog } from './components/HelpDialog'
+import { FilesTab } from './components/FilesTab'
+import { WorkspacesDialog } from './components/WorkspacesDialog'
+import { RenameDialog } from './components/RenameDialog'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
 import { TabBar } from './components/TabBar'
@@ -49,7 +52,9 @@ export function App() {
           <span className="brand">MISAKA</span>
         </div>
         <TabBar />
-        {tab === 'chat' ? <ChatView /> : <RunTab runId={tab.slice(4)} runs={runs} />}
+        {tab === 'chat' ? <ChatView />
+          : tab === 'files' ? <FilesTab />
+          : <RunTab runId={tab.slice(4)} runs={runs} />}
         <StatusBar />
       </div>
       <Dialogs />
@@ -57,6 +62,8 @@ export function App() {
       <SettingsDialog />
       <SistersDialog />
       <HelpDialog />
+      <RenameDialog />
+      <WorkspacesDialog />
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind}`}>{t.message}</div>
       ))}

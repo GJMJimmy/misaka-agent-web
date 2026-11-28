@@ -21,6 +21,8 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
   const setSettingsOpen = useStore((s) => s.setSettingsOpen)
   const setSistersOpen = useStore((s) => s.setSistersOpen)
   const setHelpOpen = useStore((s) => s.setHelpOpen)
+  const setRenameOpen = useStore((s) => s.setRenameOpen)
+  const setWorkspacesOpen = useStore((s) => s.setWorkspacesOpen)
   const theme = useStore((s) => s.theme)
   const toggleTheme = useStore((s) => s.toggleTheme)
   const sidebarOpen = useStore((s) => s.sidebarOpen)
@@ -44,9 +46,11 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
     >
       <div className="side-section">
         <div className="side-heading"><span>工作区</span></div>
-        <div className="side-item active">
+        <div className="side-item active" onClick={() => setWorkspacesOpen(true)}
+             title={status?.workspace}>
           <Dot kind="hollow" />
           <span className="label">{status?.workspace.split(/[\\/]/).filter(Boolean).pop() ?? '工作区'}</span>
+          <span className="meta">切换</span>
         </div>
         {!status?.configured && <div style={{ padding: '6px 14px', color: 'var(--warn)', fontSize: 11.5 }}>misaka 尚未配置</div>}
       </div>
@@ -97,7 +101,16 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
       </div>
 
       <div className="side-section">
-        <div className="side-heading"><span>会话记录</span><span>已保存</span></div>
+        <div className="side-heading">
+          <span>会话记录</span>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {hostState && (
+              <span style={{ cursor: 'pointer', color: 'var(--teal)' }} onClick={() => setRenameOpen(true)}
+                    title="命名当前对话">✏️</span>
+            )}
+            <span>已保存</span>
+          </span>
+        </div>
         {savedSessions.slice(0, 12).map((s) => (
           <div key={s.id} className="side-item" onClick={() => openSession(s.path).catch(() => {})}>
             <Dot kind="hollow" />

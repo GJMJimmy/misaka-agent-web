@@ -4,10 +4,16 @@ export interface HostState {
   sessionId?: string | null
   sessionFile?: string | null
   cwd?: string | null
+  who?: string
   model?: { id: string; provider: string; contextWindow: number } | null
   thinkingLevel?: string | null
   isStreaming?: boolean
   isIdle?: boolean
+}
+
+export interface WorkspaceListing {
+  dir: string
+  entries: { name: string; type: 'dir' | 'file'; size: number; mtime: number }[]
 }
 
 export interface StatusInfo {
@@ -42,9 +48,11 @@ export const api = {
   login: (password: string) => request<{ ok: boolean }>('POST', '/api/login', { password }),
   logout: () => request<{ ok: boolean }>('POST', '/api/logout'),
   status: () => request<StatusInfo>('GET', '/api/status'),
-  sessions: () => request<{ sessions: SavedSession[] }>('GET', '/api/sessions'),
-  openSession: (sessionFile?: string | null) =>
-    request<HostState>('POST', '/api/session', { sessionFile: sessionFile ?? null }),
+  sessions: (who?: string) =>
+    request<{ sessions: SavedSession[] }>(
+      'GET', `/api/sessions${who && who !== 'last-order' ? `?who=${encodeURIComponent(who)}` : ''}`),
+  openSession: (sessionFile?: string | null, who?: string | null) =>
+    request<HostState>('POST', '/api/session', { sessionFile: sessionFile ?? null, who: who ?? null }),
   closeSession: () => request<{ ok: boolean }>('DELETE', '/api/session'),
   replay: () => request<{ header: unknown; entries: SessionEntry[] }>('GET', '/api/session/replay'),
   runs: () => request<{ runs: RunRow[] }>('GET', '/api/runs'),
@@ -64,6 +72,14 @@ export const api = {
     request<{ ok: boolean; session?: string }>('POST', `/api/runs/${id}/tell`, { text, node_id: nodeId ?? null }),
   limitsRun: (id: string, changes: Record<string, number>) =>
     request<unknown>('POST', `/api/runs/${id}/limits`, changes),
+  renameSession: (name: string) => request<{ ok: boolean; name: string }>('POST', '/api/session/rename', { name }),
+  workspaceFiles: (dir: string) =>
+    request<WorkspaceListing>('GET', `/api/workspace/files?dir=${encodeURIComponent(dir)}`),
+  workspaceFile: (path: string) =>
+    request<{ path: string; content: string }>('GET', `/api/workspace/file?path=${encodeURIComponent(path)}`),
+  workspaces: () => request<{ current: string; workspaces: string[] }>('GET', '/api/workspaces'),
+  switchWorkspace: (path: string) =>
+    request<{ ok: boolean; workspace: string }>('POST', '/api/workspaces', { path }),
   settings: () => request<ModelSettings>('GET', '/api/settings'),
   providers: () => request<{ providers: ProviderInfo[] }>('GET', '/api/settings/providers'),
   sisterRoster: () => request<{ sisters: SisterInfo[] }>('GET', '/api/sisters'),

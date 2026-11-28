@@ -38,6 +38,7 @@ class SessionHost:
         self.session: Any = None
         self._turn_task: asyncio.Task | None = None
         self._env_stamped = False
+        self._env_who: str | None = None
 
     # ---- lifecycle ---------------------------------------------------------------
 
@@ -45,31 +46,46 @@ class SessionHost:
     def is_open(self) -> bool:
         return self.session is not None
 
-    def _stamp_env(self) -> None:
+    def _stamp_env(self, who: str | None = None) -> None:
         """Set the role environment once, as ``chat.py::launch`` does before the engine."""
-        if self._env_stamped:
+        if self._env_stamped and self._env_who == who:
             return
-        from misaka.config import current_config, home, sessions
+        from misaka.config import current_config, home
         from misaka.cli.chat import assembly
 
         cfg = current_config()
-        profile, _model_default = assembly(None, cfg)
-        env = role_env(profile, workspace_dir())
+        if who is not None and not os.path.isdir(os.path.join(cfg["profiles_root"], who)):
+            raise SessionError(f"Unknown Sister {who!r}.")
+        # NB: chat.py's assembly() sys.exits on an unknown Sister -- validate before it.
+        profile, model_default = assembly(who, cfg)
+        sender = "last-order" if who is None else who
+        env = role_env(profile, workspace_dir(), sender)
+        if who is None:
+            tagline = ("Last Order, Misaka Network coordinator, standing by. "
+                       "She asks questions, splits work into cards, and calls Sisters "
+                       "once you approve. /research starts a run.")
+        else:
+            from misaka.core.network.roster import describe_line
+
+            blurb = describe_line(who, root=cfg["profiles_root"]) or "Ask her to read papers, look things up, or get work done."
+            tagline = f"Sister {who} online: {blurb}"
         os.environ.update({
-            "MISAKA_APP_TITLE": "MISAKA · Last Order (web)",
-            "MISAKA_TAGLINE": ("Last Order, Misaka Network coordinator, standing by. "
-                               "She asks questions, splits work into cards, and calls Sisters "
-                               "once you approve. /research starts a run."),
-            "MISAKA_INPUT_HISTORY": str(home.path("input_history") / "last-order.json"),
+            "MISAKA_APP_TITLE": f"MISAKA · {'Last Order' if who is None else who} (web)",
+            "MISAKA_TAGLINE": tagline,
+            "MISAKA_INPUT_HISTORY": str(home.path("input_history") / f"{sender}.json"),
             **env,
         })
+        self._env_who = who
         self._env_stamped = True
 
-    async def open(self, session_file: str | None = None) -> dict[str, Any]:
-        """Open a fresh conversation, or resume a saved one by its JSONL path."""
+    async def open(self, session_file: str | None = None, who: str | None = None) -> dict[str, Any]:
+        """Open a fresh conversation (Last Order by default, or a named Sister),
+        or resume a saved one by its JSONL path."""
+        if who in ("", "last-order"):
+            who = None  # Last Order's canonical representation here is None
         if self.is_open:
             await self.close()
-        self._stamp_env()
+        self._stamp_env(who)
 
         from misaka.cli.args import parseArgs
         from misaka.cli.engine import createRuntimeFactory, resolveCliPaths
@@ -80,10 +96,10 @@ class SessionHost:
         from misaka.utils.paths import normalizePath
 
         cfg = current_config()
-        profile, _model_default = role_profile(cfg)
+        profile, _model_default = role_profile(cfg, who)
         flags, session_assembly, _env = role_session_setup(
             profile, str(workspace_dir()), receive_messages=True)
-        flags += ["--session-dir", str(sessions.chat_dir(None, str(workspace_dir())))]
+        flags += ["--session-dir", str(sessions.chat_dir(who, str(workspace_dir())))]
         if session_file:
             flags += ["--session", session_file]
 
@@ -189,6 +205,7 @@ class SessionHost:
             "sessionId": getattr(getattr(session, "sessionManager", None), "sessionId", None),
             "sessionFile": getattr(getattr(session, "sessionManager", None), "sessionFile", None),
             "cwd": getattr(getattr(session, "sessionManager", None), "getCwd", lambda: None)(),
+            "who": "last-order" if self._env_who is None else self._env_who,
             "model": {"id": getattr(model, "id", None), "provider": getattr(model, "provider", None),
                       "contextWindow": getattr(model, "contextWindow", None)} if model else None,
             "thinkingLevel": getattr(session, "thinkingLevel", None),
@@ -240,19 +257,19 @@ async def dispose_runtime(runtime: Any) -> None:
         pass
 
 
-def role_profile(cfg: dict[str, Any]) -> tuple[str, str | None]:
+def role_profile(cfg: dict[str, Any], who: str | None = None) -> tuple[str, str | None]:
     from misaka.cli.chat import assembly
 
-    profile, model_default = assembly(None, cfg)
+    profile, model_default = assembly(who, cfg)
     return profile, model_default
 
 
-def role_env(profile: str, workspace: Path) -> dict[str, str]:
+def role_env(profile: str, workspace: Path, sender: str = "last-order") -> dict[str, str]:
     """The role overlay env vars, shared by every hosted session in this process."""
     from misaka.config import env as env_file
 
     return {**env_file.role_overlay(profile),
             "MISAKA_PROFILE_DIR": str(profile),
-            "MISAKA_WHO": "last-order",
-            "MISAKA_MCP_ROLE": "last-order",
+            "MISAKA_WHO": sender,
+            "MISAKA_MCP_ROLE": sender,
             "MISAKA_WORKSPACE": str(workspace)}

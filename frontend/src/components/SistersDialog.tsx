@@ -18,6 +18,8 @@ interface Draft {
 export function SistersDialog() {
   const open = useStore((s) => s.sistersOpen)
   const setOpen = useStore((s) => s.setSistersOpen)
+  const openSession = useStore((s) => s.openSession)
+  const setTab = useStore((s) => s.setTab)
   const [roster, setRoster] = useState<SisterInfo[] | null>(null)
   const [providers, setProviders] = useState<ProviderInfo[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -105,7 +107,14 @@ export function SistersDialog() {
                   <>
                     <span className="badge">{s.model ? `模型 ${s.model}` : '跟随全局默认模型'}</span>
                     <span className="badge">{s.thinking ? `思考 ${s.thinking}` : '思考跟随全局'}</span>
-                    <button style={{ marginLeft: 'auto' }} onClick={() => startEdit(s)}>编辑</button>
+                    <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                      <button onClick={async () => {
+                        setOpen(false)
+                        await openSession(null, s.id)
+                        setTab('chat')
+                      }}>💬 对话</button>
+                      <button onClick={() => startEdit(s)}>编辑</button>
+                    </span>
                   </>
                 )}
               </div>

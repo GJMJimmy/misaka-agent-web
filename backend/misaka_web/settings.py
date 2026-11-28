@@ -26,5 +26,9 @@ def frontend_dist() -> Path | None:
 
 
 def secret_key_path() -> Path:
-    """Where the cookie-signing key is kept, per workspace."""
-    return workspace() / ".misaka-web" / "secret_key"
+    """Where the cookie-signing key is kept. Workspace-independent on purpose:
+    switching workspaces must not invalidate the browser's session cookie."""
+    override = os.environ.get("MISAKA_WEB_KEY_PATH")
+    if override:
+        return Path(override)
+    return Path.home() / ".misaka-web" / "secret_key"

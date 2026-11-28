@@ -11,6 +11,7 @@ export function TabBar() {
   const setRunForm = useStore((s) => s.setRunForm)
   const runs = useStore((s) => s.runs)
 
+  const chatLabel = hostState?.who && hostState.who !== 'last-order' ? hostState.who : 'Last Order'
   const openRuns = runs.filter((r) => !['done', 'failed'].includes(r.status))
   const dotFor = (run: RunRow) =>
     ['awaiting_approval', 'waiting_input'].includes(run.status) ? 'red'
@@ -20,7 +21,10 @@ export function TabBar() {
     <div className="tabbar">
       <div className={`tab ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>
         <Dot kind={hostState ? (hostState.isStreaming ? 'yellow' : 'green') : 'hollow'} />
-        Last Order
+        {chatLabel}
+      </div>
+      <div className={`tab ${tab === 'files' ? 'active' : ''}`} onClick={() => setTab('files')}>
+        📁 文件
       </div>
       {openRuns.map((run) => (
         <div key={run.id} className={`tab ${tab === `run:${run.id}` ? 'active' : ''}`}

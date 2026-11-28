@@ -64,6 +64,10 @@ interface Store {
   setSistersOpen: (open: boolean) => void
   helpOpen: boolean
   setHelpOpen: (open: boolean) => void
+  renameOpen: boolean
+  setRenameOpen: (open: boolean) => void
+  workspacesOpen: boolean
+  setWorkspacesOpen: (open: boolean) => void
   theme: 'dark' | 'light'
   toggleTheme: () => void
   sidebarOpen: boolean
@@ -73,8 +77,10 @@ interface Store {
   logout: () => Promise<void>
   refreshRuns: () => Promise<void>
   refreshSessions: () => Promise<void>
-  openSession: (path?: string | null) => Promise<void>
+  openSession: (path?: string | null, who?: string | null) => Promise<void>
   closeSession: () => Promise<void>
+  renameSession: (name: string) => Promise<void>
+  switchWorkspace: (path: string) => Promise<void>
   send: (text: string) => void
   abort: () => void
   answerDialog: (dialogId: string, value: unknown) => void
@@ -325,6 +331,8 @@ export const useStore = create<Store>((set, get) => {
     settingsOpen: false,
     sistersOpen: false,
     helpOpen: false,
+    renameOpen: false,
+    workspacesOpen: false,
     theme: initialTheme(),
     sidebarOpen: false,
 
@@ -370,14 +378,15 @@ export const useStore = create<Store>((set, get) => {
 
     async refreshSessions() {
       try {
-        const { sessions } = await api.sessions()
+        const who = get().hostState?.who
+        const { sessions } = await api.sessions(who)
         set({ savedSessions: sessions })
       } catch { /* backend not ready */ }
     },
 
-    async openSession(path) {
+    async openSession(path, who) {
       try {
-        const info = await api.openSession(path ?? null)
+        const info = await api.openSession(path ?? null, who ?? null)
         set({ hostState: info, items: [], usage: null, tab: 'chat' })
         const replay = await api.replay().catch(() => null)
         if (replay) replay.entries.forEach(applyEntry)
@@ -389,6 +398,22 @@ export const useStore = create<Store>((set, get) => {
           ? '还没有配置可用的模型——在 ⚙ 模型与密钥 里选服务商并保存 API key，然后在容器里运行 misaka create 10032。'
           : `打开对话失败：${raw}`, 'error')
       }
+    },
+
+    async renameSession(name) {
+      await api.renameSession(name)
+      get().localToast(`对话已命名为「${name}」。`, 'info')
+      get().refreshSessions().catch(() => {})
+    },
+
+    async switchWorkspace(path) {
+      await api.switchWorkspace(path)
+      set({ hostState: null, items: [], usage: null, runs: [], savedSessions: [], tab: 'chat' })
+      const status = await api.status().catch(() => null)
+      set({ status })
+      get().refreshRuns().catch(() => {})
+      get().refreshSessions().catch(() => {})
+      get().localToast(`已切换工作区：${path}`, 'info')
     },
 
     async closeSession() {
@@ -404,6 +429,8 @@ export const useStore = create<Store>((set, get) => {
     setSettingsOpen(open) { set({ settingsOpen: open }) },
     setSistersOpen(open) { set({ sistersOpen: open }) },
     setHelpOpen(open) { set({ helpOpen: open }) },
+    setRenameOpen(open) { set({ renameOpen: open }) },
+    setWorkspacesOpen(open) { set({ workspacesOpen: open }) },
 
     toggleTheme() {
       const theme = get().theme === 'light' ? 'dark' : 'light'
