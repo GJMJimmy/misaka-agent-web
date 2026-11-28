@@ -4,14 +4,20 @@
 
 # ---- stage 1: frontend ----------------------------------------------------------
 FROM node:22-slim AS frontend
+# China servers: build with --build-arg NPM_REGISTRY=https://registry.npmmirror.com
+ARG NPM_REGISTRY=https://registry.npmjs.org
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
-RUN npm install --no-audit --no-fund
+RUN npm config set registry $NPM_REGISTRY && npm install --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
 # ---- stage 2: backend + engine ---------------------------------------------------
 FROM python:3.12-slim
+
+# China servers: build with --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 
 # Engine externals: git, ripgrep (grep tool), fd (find tool), poppler (PDF text).
 # LibreOffice/ocrmypdf are optional; the engine degrades without them.

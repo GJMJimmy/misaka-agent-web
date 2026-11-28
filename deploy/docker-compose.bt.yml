@@ -16,6 +16,10 @@ services:
     build:
       context: https://github.com/GJMJimmy/misaka-agent-web.git
       dockerfile: deploy/Dockerfile
+      args:
+        # 国内服务器构建加速；海外网络良好可删掉这两行
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+        NPM_REGISTRY: https://registry.npmmirror.com
     container_name: misaka-web
     restart: unless-stopped
     ports:
