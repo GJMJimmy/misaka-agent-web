@@ -121,7 +121,7 @@ export function HelpDialog() {
         <div style={{ color: 'var(--fg-dim)', fontSize: 12, marginBottom: 10 }}>
           只列出在 Web 端真正生效的命令。输入 <code style={{ color: 'var(--accent)' }}>/</code> 时的自动补全也是这份清单。
         </div>
-        <div style={{ maxHeight: '62vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ maxHeight: '46vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {SECTIONS.map((section) => (
             <details key={section.cmd} className="help-section" open={section.cmd === '/research'}>
               <summary>
