@@ -1,0 +1,33 @@
+# 宝塔面板「容器编排」专用版本。
+# 与 docker-compose.yml 的差别：
+#   1. 用预构建镜像（先在终端里 docker build 一次），不用 build: 相对路径——
+#      宝塔的编排模板存放在它自己的目录，build: . 会指向错误位置。
+#   2. workspace 用绝对路径挂载（按你的仓库位置改这一行）。
+#   3. 密码直接写在这里（宝塔编排不保证读取 .env）。
+#
+# 前置（终端里执行）：
+#   git clone https://github.com/GJMJimmy/misaka-agent-web.git /www/wwwroot/misaka-agent-web
+#   cd /www/wwwroot/misaka-agent-web/deploy && docker build -t misaka-agent-web:latest .
+#   mkdir -p /www/wwwroot/misaka-agent-web/workspace
+#
+# 启动后初始化（容器终端或 docker exec -it misaka-web sh）：
+#   misaka setup
+#   misaka create 10032 --desc "通用研究" --model deepseek/deepseek-flash --thinking low
+
+services:
+  misaka-web:
+    image: misaka-agent-web:latest
+    container_name: misaka-web
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      MISAKA_WEB_PASSWORD: "改成强密码"
+      MISAKA_WEB_WORKSPACE: /workspace
+      MISAKA_HOME: /data/misaka-home
+    volumes:
+      - misaka-data:/data/misaka-home
+      - /www/wwwroot/misaka-agent-web/workspace:/workspace
+
+volumes:
+  misaka-data:
