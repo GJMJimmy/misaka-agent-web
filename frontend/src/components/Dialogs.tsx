@@ -112,7 +112,9 @@ function AskUserDialog({ dialog, onAnswer }: { dialog: any; onAnswer: (v: unknow
         ? selectedMulti.filter((l) => l !== label) : [...selectedMulti, label] }))
     } else {
       setSingle((s) => ({ ...s, [key]: label }))
-      setIndex((i) => i + 1)
+      // "Other" stays on the question so the free-text field can be typed into;
+      // advancing happens on Enter in that field or via the next button.
+      if (label !== '__other__') setIndex((i) => i + 1)
     }
   }
 
@@ -197,8 +199,9 @@ function AskUserDialog({ dialog, onAnswer }: { dialog: any; onAnswer: (v: unknow
         <div className="dialog-actions">
           <button onClick={() => onAnswer({ action: 'cancel', answers: {} })}>取消</button>
           {index > 0 && <button onClick={() => setIndex((i) => i - 1)}>上一题</button>}
-          {isMulti && (
-            <button className="primary" disabled={!hasAnswer}
+          {(isMulti || selectedSingle === '__other__') && (
+            <button className="primary"
+                    disabled={isMulti ? !hasAnswer : !otherValue.trim()}
                     onClick={() => setIndex((i) => i + 1)}>下一题</button>
           )}
         </div>
