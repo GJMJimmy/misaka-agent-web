@@ -87,13 +87,34 @@ export function Sidebar({ onPickRun }: { onPickRun: (id: string) => void }) {
       <div className="side-section">
         <div className="side-heading"><span>对话</span><span>{hostState ? '在线' : '空闲'}</span></div>
         {hostState ? (
-          <div className="side-item active" onClick={() => setTab('chat')}>
-            <Dot kind={hostState.isStreaming ? 'yellow' : 'green'} />
-            <span className="label">Last Order</span>
-            <span className="meta">已打开</span>
-          </div>
+          <>
+            <div className="side-item active" onClick={() => setTab('chat')}>
+              <Dot kind={hostState.isStreaming ? 'yellow' : 'green'} />
+              <span className="label">
+                {hostState.who && hostState.who !== 'last-order' ? `Sister ${hostState.who}` : 'Last Order'}
+              </span>
+              <span className="meta">已打开</span>
+            </div>
+            {hostState.who && hostState.who !== 'last-order' ? (
+              <div className="side-item" onClick={() => openSession(null, 'last-order')}>
+                <Dot kind="hollow" />
+                <span className="label">↩ 切换到 Last Order</span>
+              </div>
+            ) : (
+              <div className="side-item" onClick={() => openSession(null)}>
+                <Dot kind="hollow" />
+                <span className="label">新对话</span>
+              </div>
+            )}
+            {(!hostState.who || hostState.who === 'last-order') && (
+              <div className="side-item" onClick={() => setSistersOpen(true)}>
+                <Dot kind="hollow" />
+                <span className="label">💬 Sister 对话…</span>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="side-item" onClick={() => openSession(null).catch(() => {})}>
+          <div className="side-item" onClick={() => openSession(null)}>
             <Dot kind="hollow" />
             <span className="label">新对话</span>
           </div>
