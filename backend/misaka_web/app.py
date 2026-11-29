@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -317,6 +317,18 @@ async def workspace_file(path: str, _: None = Depends(auth.require_auth)) -> dic
     except (OSError, UnicodeDecodeError):
         raise HTTPException(400, "二进制文件暂不支持预览。")
     return {"path": path, "content": content}
+
+
+@app.get("/api/workspace/download")
+async def workspace_download(path: str, _: None = Depends(auth.require_auth)) -> FileResponse:
+    """Stream one workspace file as a download (any size, binary friendly)."""
+    root = workspace_dir()
+    candidate = (root / path).resolve()
+    if not candidate.is_relative_to(root):
+        raise HTTPException(400, "路径越出了工作区。")
+    if not candidate.is_file():
+        raise HTTPException(404, f"没有这个文件: {path}")
+    return FileResponse(candidate, filename=candidate.name)
 
 
 class SwitchWorkspaceBody(BaseModel):

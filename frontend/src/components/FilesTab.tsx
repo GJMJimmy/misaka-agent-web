@@ -61,7 +61,11 @@ export function FilesTab() {
 
       {viewPath ? (
         <div className="panel">
-          <h3>{viewPath}</h3>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span>{viewPath}</span>
+            <a href={`/api/workspace/download?path=${encodeURIComponent(viewPath)}`} download
+               style={{ marginLeft: 'auto', fontSize: 12 }}>⬇ 下载</a>
+          </h3>
           <div style={{ maxHeight: 'calc(100vh - 320px)', overflowY: 'auto' }}>
             {isMd ? <Markdown text={contentText} /> : (
               <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12.5, color: 'var(--fg-dim)' }}>{contentText}</pre>
@@ -75,16 +79,25 @@ export function FilesTab() {
           {entries !== null && entries.length === 0 && (
             <div style={{ color: 'var(--fg-faint)', fontSize: 12.5 }}>空目录</div>
           )}
-          {entries?.map((e) => (
-            <div key={e.name} className="task-row" style={{ cursor: 'pointer' }}
-                 onClick={() => e.type === 'dir' ? load(dir ? `${dir}/${e.name}` : e.name) : openFile(dir ? `${dir}/${e.name}` : e.name, e.size)}>
-              <span>{e.type === 'dir' ? '📁' : '📄'}</span>
-              <span>{e.name}</span>
-              <span style={{ marginLeft: 'auto', color: 'var(--fg-faint)', fontSize: 11.5 }}>
-                {e.type === 'file' ? `${(e.size / 1024).toFixed(1)} KB` : ''}
-              </span>
-            </div>
-          ))}
+          {entries?.map((e) => {
+            const rel = dir ? `${dir}/${e.name}` : e.name
+            return (
+              <div key={e.name} className="task-row" style={{ cursor: 'pointer' }}
+                   onClick={() => e.type === 'dir' ? load(rel) : openFile(rel, e.size)}>
+                <span>{e.type === 'dir' ? '📁' : '📄'}</span>
+                <span>{e.name}</span>
+                <span style={{ marginLeft: 'auto', color: 'var(--fg-faint)', fontSize: 11.5 }}>
+                  {e.type === 'file' ? `${(e.size / 1024).toFixed(1)} KB` : ''}
+                </span>
+                {e.type === 'file' && (
+                  <a href={`/api/workspace/download?path=${encodeURIComponent(rel)}`} download
+                     title="下载"
+                     onClick={(ev) => ev.stopPropagation()}
+                     style={{ color: 'var(--teal)', textDecoration: 'none', padding: '0 4px' }}>⬇</a>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>
